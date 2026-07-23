@@ -1,0 +1,39 @@
+# JM Fitness
+
+A responsive, browser-based fitness tracker. The first release is dependency-free and stores workout data in the browser, so it can be opened locally or hosted as a static site.
+
+## Run locally
+
+Open `index.html` in a browser, or serve the folder with any static file server:
+
+```powershell
+python -m http.server 8000
+```
+
+Then visit `http://localhost:8000`.
+
+## Current features
+
+- Dashboard with weekly training summary and recent workouts
+- Quick workout logging with multiple exercises
+- Workout history with delete support
+- Persistent browser storage
+- Light and dark themes
+- Responsive mobile and desktop layout
+- Accessible labels, keyboard-friendly controls, and reduced-motion support
+
+## Project map
+
+- `index.html` — app structure
+- `styles.css` — design system and responsive layout
+- `app.js` — state, storage, rendering, and interactions
+- `AGENTS.md` — operating instructions for future AI agents
+- `docs/PROJECT_CHARTER.md` — product purpose and boundaries
+- `docs/STATUS.md` — current state and next actions
+- `docs/DECISIONS.md` — architectural decision log
+- `docs/WORKLOG.md` — chronological activity log
+
+## Data and privacy
+
+Workout information is saved only in the current browser under the `jm-fitness-state-v1` local-storage key. Clearing browser data removes it. There is not yet an account, server, backup, or synchronization layer.
+

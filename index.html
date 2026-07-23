@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f7f1" />
+    <meta name="description" content="JM Fitness — a simple, private workout tracker." />
+    <title>JM Fitness</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#" data-view-link="dashboard" aria-label="JM Fitness home">
+          <span class="brand-mark">JM</span>
+          <span>JM Fitness</span>
+        </a>
+        <nav class="primary-nav" aria-label="Primary navigation">
+          <button class="nav-item is-active" data-view-link="dashboard">
+            <span aria-hidden="true">⌂</span> Overview
+          </button>
+          <button class="nav-item" data-view-link="log">
+            <span aria-hidden="true">＋</span> Log workout
+          </button>
+          <button class="nav-item" data-view-link="history">
+            <span aria-hidden="true">◷</span> History
+          </button>
+        </nav>
+        <div class="sidebar-footer">
+          <p>Your data stays in this browser.</p>
+          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch color theme">
+            <span aria-hidden="true">◐</span><span id="theme-label">Dark mode</span>
+          </button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="mobile-header">
+          <a class="brand" href="#" data-view-link="dashboard"><span class="brand-mark">JM</span><span>JM Fitness</span></a>
+          <button class="theme-toggle icon-only" id="mobile-theme-toggle" type="button" aria-label="Switch color theme">◐</button>
+        </header>
+
+        <section class="view is-active" id="dashboard-view" aria-labelledby="dashboard-title">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow" id="today-label"></p>
+              <h1 id="dashboard-title">Welcome back</h1>
+              <p class="subtitle">Small steps add up. Here’s your training week.</p>
+            </div>
+            <button class="button button-primary desktop-action" data-view-link="log">Log a workout <span aria-hidden="true">→</span></button>
+          </div>
+
+          <div class="metric-grid">
+            <article class="metric-card accent-card">
+              <div class="metric-icon" aria-hidden="true">↗</div>
+              <p>This week</p>
+              <strong id="weekly-workouts">0</strong>
+              <span>workouts completed</span>
+            </article>
+            <article class="metric-card">
+              <div class="metric-icon" aria-hidden="true">◫</div>
+              <p>Total sets</p>
+              <strong id="weekly-sets">0</strong>
+              <span>across all exercises</span>
+            </article>
+            <article class="metric-card">
+              <div class="metric-icon" aria-hidden="true">⚡</div>
+              <p>Training volume</p>
+              <strong id="weekly-volume">0</strong>
+              <span>lb moved this week</span>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <article class="panel progress-panel">
+              <div class="panel-heading">
+                <div><p class="eyebrow">Weekly rhythm</p><h2>Keep the momentum</h2></div>
+                <span class="goal-count" id="goal-count">0 / 4</span>
+              </div>
+              <div class="progress-track" role="progressbar" aria-label="Weekly workout goal" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0">
+                <span id="goal-progress"></span>
+              </div>
+              <div class="week-dots" id="week-dots" aria-label="Workouts by day this week"></div>
+            </article>
+
+            <article class="panel quote-panel">
+              <span class="quote-mark" aria-hidden="true">“</span>
+              <blockquote>Consistency beats intensity when intensity isn’t consistent.</blockquote>
+              <p>Build the habit. The results will follow.</p>
+            </article>
+          </div>
+
+          <section class="recent-section" aria-labelledby="recent-title">
+            <div class="section-heading">
+              <div><p class="eyebrow">Your activity</p><h2 id="recent-title">Recent workouts</h2></div>
+              <button class="text-button" data-view-link="history">View all <span aria-hidden="true">→</span></button>
+            </div>
+            <div id="recent-workouts"></div>
+          </section>
+        </section>
+
+        <section class="view" id="log-view" aria-labelledby="log-title">
+          <div class="page-heading">
+            <div><p class="eyebrow">Training log</p><h1 id="log-title">Record your workout</h1><p class="subtitle">Capture the work while it’s fresh.</p></div>
+          </div>
+          <form class="workout-form" id="workout-form">
+            <article class="panel form-section">
+              <div class="form-grid">
+                <label>Workout name<input id="workout-name" name="name" type="text" placeholder="e.g. Upper body" required maxlength="60" /></label>
+                <label>Date<input id="workout-date" name="date" type="date" required /></label>
+              </div>
+            </article>
+            <div class="exercise-heading">
+              <div><p class="eyebrow">Exercises</p><h2>What did you train?</h2></div>
+              <button class="button button-secondary" id="add-exercise" type="button">＋ Add exercise</button>
+            </div>
+            <div id="exercise-list"></div>
+            <article class="panel form-section">
+              <label>Notes <span class="optional">(optional)</span><textarea id="workout-notes" name="notes" rows="3" maxlength="500" placeholder="How did it feel? Anything to remember next time?"></textarea></label>
+            </article>
+            <div class="form-actions">
+              <button class="button button-ghost" type="button" data-view-link="dashboard">Cancel</button>
+              <button class="button button-primary" type="submit">Save workout <span aria-hidden="true">✓</span></button>
+            </div>
+          </form>
+        </section>
+
+        <section class="view" id="history-view" aria-labelledby="history-title">
+          <div class="page-heading">
+            <div><p class="eyebrow">Training archive</p><h1 id="history-title">Workout history</h1><p class="subtitle">Every session is evidence of showing up.</p></div>
+            <button class="button button-primary desktop-action" data-view-link="log">Log a workout <span aria-hidden="true">＋</span></button>
+          </div>
+          <div id="history-workouts"></div>
+        </section>
+      </main>
+
+      <nav class="mobile-nav" aria-label="Mobile navigation">
+        <button class="is-active" data-view-link="dashboard"><span aria-hidden="true">⌂</span>Overview</button>
+        <button data-view-link="log"><span aria-hidden="true">＋</span>Log</button>
+        <button data-view-link="history"><span aria-hidden="true">◷</span>History</button>
+      </nav>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="app.js"></script>
+  </body>
+</html>
+
