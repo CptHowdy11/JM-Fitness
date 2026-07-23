@@ -4,7 +4,7 @@ Last updated: 2026-07-23
 
 ## State
 
-The initial static MVP is implemented. It includes a dashboard, workout logger, history, local persistence, responsive styling, and theme selection.
+The initial static MVP is implemented. It includes a dashboard, workout logger, history, local persistence, responsive styling, theme selection, and a personalized fitness and nutrition plan accessible from every device that opens the published site.
 
 ## Architecture
 
@@ -32,4 +32,5 @@ The initial static MVP is implemented. It includes a dashboard, workout logger, 
 - Data is tied to one browser profile.
 - Weight displays in pounds only.
 - Workouts can be created and deleted but not edited.
+- Personalized plan content syncs through the deployed source, but workout records do not sync between devices.
 - Weekly progress uses workout count against a fixed goal of four.
