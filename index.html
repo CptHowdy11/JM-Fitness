@@ -31,6 +31,9 @@
           <button class="nav-item" data-view-link="plan">
             <span aria-hidden="true">◎</span> My plan
           </button>
+          <button class="nav-item" data-view-link="food">
+            <span aria-hidden="true">◇</span> Food log
+          </button>
         </nav>
         <div class="sidebar-footer">
           <p>Your data stays in this browser.</p>
@@ -96,6 +99,30 @@
             </article>
           </div>
 
+          <div class="dashboard-grid insight-grid">
+            <article class="panel">
+              <div class="panel-heading">
+                <div><p class="eyebrow">Today’s nutrition</p><h2>Calories & macros</h2></div>
+                <button class="text-button" data-view-link="food">Add food ＋</button>
+              </div>
+              <div class="calorie-summary"><strong id="today-calories">0</strong><span>of 2,300 calories</span></div>
+              <div class="macro-bars">
+                <div><label><span>Protein</span><strong id="protein-label">0 / 115 g</strong></label><div class="chart-track"><span id="protein-bar"></span></div></div>
+                <div><label><span>Carbs</span><strong id="carbs-label">0 / 250 g</strong></label><div class="chart-track carbs"><span id="carbs-bar"></span></div></div>
+                <div><label><span>Fat</span><strong id="fat-label">0 / 75 g</strong></label><div class="chart-track fat"><span id="fat-bar"></span></div></div>
+              </div>
+            </article>
+            <article class="panel motivation-card">
+              <p class="eyebrow">Today’s focus</p>
+              <blockquote id="motivation-message">Consistency turns ordinary days into lasting progress.</blockquote>
+              <div class="exercise-progress">
+                <span>Strength sessions this week</span>
+                <strong id="strength-progress">0 / 2</strong>
+              </div>
+              <button class="button button-primary" id="dashboard-plan-workout" type="button">Start today’s plan</button>
+            </article>
+          </div>
+
           <section class="recent-section" aria-labelledby="recent-title">
             <div class="section-heading">
               <div><p class="eyebrow">Your activity</p><h2 id="recent-title">Recent workouts</h2></div>
@@ -122,7 +149,9 @@
             </div>
             <div id="exercise-list"></div>
             <article class="panel form-section">
-              <label>Notes <span class="optional">(optional)</span><textarea id="workout-notes" name="notes" rows="3" maxlength="500" placeholder="How did it feel? Anything to remember next time?"></textarea></label>
+              <label>Notes <span class="optional">(optional)</span>
+                <div class="voice-field"><textarea id="workout-notes" name="notes" rows="3" maxlength="500" placeholder="How did it feel? Anything to remember next time?"></textarea><button class="voice-button" type="button" data-voice-target="workout-notes" aria-label="Dictate workout notes">● Speak</button></div>
+              </label>
             </article>
             <div class="form-actions">
               <button class="button button-ghost" type="button" data-view-link="dashboard">Cancel</button>
@@ -162,6 +191,7 @@
               <p class="eyebrow">First milestone</p>
               <h2>Reach 224 pounds while maintaining your strength.</h2>
               <p>A sustainable pace is about ½–1 pound per week. Expect the full goal to take roughly 10–20 weeks.</p>
+              <button class="button plan-start-button" id="start-plan-workout" type="button">Start today’s planned workout →</button>
             </div>
           </div>
 
@@ -245,6 +275,46 @@
             <strong>Train safely.</strong>
             <p>Stop exercising and seek medical care for chest pressure, fainting, unusual shortness of breath, or sudden weakness. Persistent joint pain, dizziness, or unusual fatigue deserves a conversation with your clinician.</p>
           </aside>
+
+          <article class="panel adapt-panel">
+            <div>
+              <p class="eyebrow">Adapt with Gemini</p>
+              <h2>Plans change. Keep the habit.</h2>
+              <p>Describe today’s circumstances—travel, limited equipment, restaurant meals, sore muscles—and request a temporary alternative.</p>
+            </div>
+            <div class="adapt-controls">
+              <div class="voice-field"><textarea id="adapt-request" rows="3" maxlength="500" placeholder="Example: I’m in a hotel with 20 minutes and no equipment."></textarea><button class="voice-button" type="button" data-voice-target="adapt-request" aria-label="Dictate circumstances">● Speak</button></div>
+              <button class="button button-primary" id="adapt-plan" type="button">Suggest an alternative</button>
+              <p class="connection-status" id="ai-status">Secure AI service not connected yet.</p>
+              <div class="ai-result" id="ai-result" hidden></div>
+            </div>
+          </article>
+        </section>
+
+        <section class="view" id="food-view" aria-labelledby="food-title">
+          <div class="page-heading">
+            <div><p class="eyebrow">Daily nutrition</p><h1 id="food-title">Food log</h1><p class="subtitle">Record meals quickly and watch your daily totals.</p></div>
+          </div>
+          <form class="panel food-form" id="food-form">
+            <label class="food-description">Food or meal
+              <div class="voice-field"><input id="food-description" type="text" required maxlength="120" placeholder="e.g. Greek yogurt with berries" /><button class="voice-button" type="button" data-voice-target="food-description" aria-label="Dictate food entry">● Speak</button></div>
+            </label>
+            <label>Calories<input id="food-calories" type="number" min="0" max="10000" required inputmode="numeric" /></label>
+            <label>Protein (g)<input id="food-protein" type="number" min="0" max="1000" value="0" inputmode="decimal" /></label>
+            <label>Carbs (g)<input id="food-carbs" type="number" min="0" max="1000" value="0" inputmode="decimal" /></label>
+            <label>Fat (g)<input id="food-fat" type="number" min="0" max="1000" value="0" inputmode="decimal" /></label>
+            <button class="button button-primary" type="submit">Add food ✓</button>
+          </form>
+          <div class="daily-total-strip">
+            <div><span>Calories</span><strong id="food-total-calories">0</strong></div>
+            <div><span>Protein</span><strong id="food-total-protein">0 g</strong></div>
+            <div><span>Carbs</span><strong id="food-total-carbs">0 g</strong></div>
+            <div><span>Fat</span><strong id="food-total-fat">0 g</strong></div>
+          </div>
+          <section aria-labelledby="food-entries-title">
+            <div class="section-heading"><div><p class="eyebrow">Today</p><h2 id="food-entries-title">Food entries</h2></div></div>
+            <div id="food-entries"></div>
+          </section>
         </section>
       </main>
 
@@ -253,6 +323,7 @@
         <button data-view-link="log"><span aria-hidden="true">＋</span>Log</button>
         <button data-view-link="history"><span aria-hidden="true">◷</span>History</button>
         <button data-view-link="plan"><span aria-hidden="true">◎</span>Plan</button>
+        <button data-view-link="food"><span aria-hidden="true">◇</span>Food</button>
       </nav>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>

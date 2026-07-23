@@ -18,6 +18,11 @@ Then visit `http://localhost:8000`.
 - Quick workout logging with multiple exercises
 - Workout history with delete support
 - Personalized weight-loss, nutrition, walking, strength, and safety plan
+- One-tap planned workouts with prescribed exercises, sets, and target repetitions
+- Daily food logging with calories and macros
+- Dashboard calorie, macro, and strength-progress charts
+- Speech input for food, workout notes, and plan-adaptation requests where supported
+- Gemini plan-adaptation interface designed for a secure server endpoint
 - Persistent browser storage
 - Light and dark themes
 - Responsive mobile and desktop layout
@@ -38,4 +43,8 @@ Then visit `http://localhost:8000`.
 
 Workout information is saved only in the current browser under the `jm-fitness-state-v1` local-storage key. Clearing browser data removes it. There is not yet an account, server, backup, or synchronization layer.
 
-The personalized plan is part of the published app itself, so it is visible from every device that opens the site. Workout records remain device-specific until cloud synchronization is added.
+The personalized plan is part of the published app itself, so it is visible from every device that opens the site. Workout and food records remain device-specific until cloud synchronization is added.
+
+## Gemini integration
+
+The browser sends adaptation requests to `POST /api/ai-plan`. GitHub Pages cannot run this endpoint. See `api/README.md` for the contract and security requirements. Never place a Gemini key in the browser source.

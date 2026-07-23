@@ -21,3 +21,13 @@ Append entries; do not rewrite history.
 - Added a balanced two-to-three-day strength plan emphasizing legs, pulling, core, balance, and submaximal push-up work.
 - Added a responsive “My Plan” destination to desktop and mobile navigation.
 - Clarified that plan content is shared through the published source while workout records remain local to each device.
+
+## 2026-07-23 — Guided logging, nutrition, voice, and AI adapter
+
+- Linked the personalized strength plan to the workout logger; one action preloads all nine exercises with sets and target repetitions.
+- Added daily food entries with calories, protein, carbohydrates, and fat.
+- Added dashboard nutrition progress bars, strength-session progress, and rotating motivational messages.
+- Added speech-recognition controls for food descriptions, workout notes, and adaptation circumstances.
+- Added a Gemini adaptation interface that calls a protected `/api/ai-plan` endpoint.
+- Refused to embed a shared Gemini key in public browser source; documented revocation and server-side-secret requirements.
+- Extended old local state safely by defaulting missing `foods` data to an empty list.

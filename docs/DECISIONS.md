@@ -2,7 +2,7 @@
 
 ## ADR-001 — Dependency-free static MVP
 
-Date: 2026-07-23  
+Date: 2026-07-23
 Status: Accepted
 
 Use plain HTML, CSS, and JavaScript for the initial release.
@@ -11,7 +11,7 @@ Why: the repository began empty and the core product does not require a framewor
 
 ## ADR-002 — Local-first persistence
 
-Date: 2026-07-23  
+Date: 2026-07-23
 Status: Accepted
 
 Store workouts in browser local storage under a versioned key.
@@ -27,3 +27,20 @@ Allow the user to type any exercise name and offer a small suggestion list.
 
 Why: it avoids blocking uncommon movements. A normalized exercise library can be introduced later if analytics or program templates require it.
 
+## ADR-004 — AI credentials remain server-side
+
+Date: 2026-07-23
+Status: Accepted
+
+The browser calls a same-origin `/api/ai-plan` endpoint and never contains a Gemini credential.
+
+Why: any key embedded in a public static app can be extracted and abused. GitHub Pages cannot provide a secret-holding backend, so Gemini recommendations remain unavailable until the endpoint is deployed on a suitable serverless host.
+
+## ADR-005 — Nutrition and planned workouts extend the existing local schema
+
+Date: 2026-07-23
+Status: Accepted
+
+Keep the existing versioned storage key and add a default empty `foods` collection when loading older data.
+
+Why: existing workouts continue to load without a disruptive migration while food entries gain the same local-first privacy model.

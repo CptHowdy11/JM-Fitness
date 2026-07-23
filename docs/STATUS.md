@@ -4,7 +4,7 @@ Last updated: 2026-07-23
 
 ## State
 
-The initial static MVP is implemented. It includes a dashboard, workout logger, history, local persistence, responsive styling, theme selection, and a personalized fitness and nutrition plan accessible from every device that opens the published site.
+The static app includes a dashboard, plan-driven and free-form workout logging, food and macro logging, local persistence, responsive styling, theme selection, speech input, and a personalized plan accessible from every device that opens the published site.
 
 ## Architecture
 
@@ -12,6 +12,7 @@ The initial static MVP is implemented. It includes a dashboard, workout logger, 
 - No runtime dependencies or build process
 - Browser `localStorage` persistence using schema key `jm-fitness-state-v1`
 - Hash-free single-page navigation controlled in `app.js`
+- Secure AI adapter contract at `POST /api/ai-plan`; no client-side credential
 
 ## Verification
 
@@ -33,4 +34,7 @@ The initial static MVP is implemented. It includes a dashboard, workout logger, 
 - Weight displays in pounds only.
 - Workouts can be created and deleted but not edited.
 - Personalized plan content syncs through the deployed source, but workout records do not sync between devices.
+- Food records also remain device-local.
+- Gemini suggestions require deployment of the protected server endpoint described in `api/README.md`.
+- Speech-recognition availability varies by browser; the device keyboard’s dictation remains a fallback.
 - Weekly progress uses workout count against a fixed goal of four.

@@ -15,6 +15,7 @@ Build JM Fitness into a simple, trustworthy fitness tracker that makes logging a
 5. Update `docs/STATUS.md` and append to `docs/WORKLOG.md` after material work.
 6. Record lasting technical or product choices in `docs/DECISIONS.md`.
 7. Verify the browser console is clean and core flows work before handing off.
+8. Never commit an AI credential. Gemini access must use a protected server-side secret and `/api/ai-plan`.
 
 ## Definition of done
 
@@ -34,9 +35,11 @@ The state is JSON stored at `jm-fitness-state-v1`:
     id, date, name, notes,
     exercises: [{ id, name, sets, reps, weight }]
   }],
+  foods: [{
+    id, date, description, calories, protein, carbs, fat
+  }],
   preferences: { theme }
 }
 ```
 
 Dates use local `YYYY-MM-DD` values. Weight is currently unit-agnostic in storage and displayed in pounds.
-

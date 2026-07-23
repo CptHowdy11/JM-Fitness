@@ -1,11 +1,23 @@
 const STORAGE_KEY = "jm-fitness-state-v1";
 const WEEKLY_GOAL = 4;
+const NUTRITION_GOALS = { calories: 2300, protein: 115, carbs: 250, fat: 75 };
+const PLAN_EXERCISES = [
+  { name: "Push-ups", sets: 3, reps: 20, weight: 0 },
+  { name: "Resistance band or dumbbell rows", sets: 3, reps: 12, weight: 0 },
+  { name: "Chair or goblet squats", sets: 3, reps: 12, weight: 0 },
+  { name: "Step-ups or reverse lunges", sets: 2, reps: 10, weight: 0 },
+  { name: "Hip hinges", sets: 3, reps: 10, weight: 0 },
+  { name: "Overhead presses", sets: 2, reps: 10, weight: 0 },
+  { name: "Calf raises", sets: 2, reps: 15, weight: 0 },
+  { name: "Plank (seconds)", sets: 2, reps: 30, weight: 0 },
+  { name: "Supported single-leg balance (seconds)", sets: 2, reps: 20, weight: 0 }
+];
 const EXERCISE_SUGGESTIONS = [
-  "Back squat", "Bench press", "Deadlift", "Overhead press", "Pull-up",
-  "Barbell row", "Lunge", "Leg press", "Lat pulldown", "Bicep curl"
+  ...PLAN_EXERCISES.map((item) => item.name),
+  "Back squat", "Bench press", "Deadlift", "Pull-up", "Barbell row", "Lunge", "Leg press", "Lat pulldown", "Bicep curl"
 ];
 
-const defaultState = { workouts: [], preferences: { theme: "light" } };
+const defaultState = { workouts: [], foods: [], preferences: { theme: "light" } };
 let state = loadState();
 let exerciseSequence = 0;
 
@@ -15,6 +27,7 @@ function loadState() {
     if (!saved || !Array.isArray(saved.workouts)) return structuredClone(defaultState);
     return {
       workouts: saved.workouts,
+      foods: Array.isArray(saved.foods) ? saved.foods : [],
       preferences: { ...defaultState.preferences, ...saved.preferences }
     };
   } catch {
@@ -52,6 +65,18 @@ function thisWeeksWorkouts() {
     const date = parseLocalDate(workout.date);
     return date >= start && date < end;
   });
+}
+
+function todaysFoods() {
+  const today = localDateValue();
+  return state.foods.filter((food) => food.date === today);
+}
+
+function foodTotals(foods = todaysFoods()) {
+  return foods.reduce((total, food) => {
+    for (const key of ["calories", "protein", "carbs", "fat"]) total[key] += Number(food[key]) || 0;
+    return total;
+  }, { calories: 0, protein: 0, carbs: 0, fat: 0 });
 }
 
 function workoutStats(workout) {
@@ -100,18 +125,17 @@ function toggleTheme() {
 
 function addExercise(values = {}) {
   exerciseSequence += 1;
-  const id = `exercise-${exerciseSequence}`;
   const card = document.createElement("article");
   card.className = "panel exercise-card";
-  card.dataset.exerciseId = id;
+  card.dataset.exerciseId = `exercise-${exerciseSequence}`;
   card.innerHTML = `
     <label>Exercise
       <input name="exercise-name" list="exercise-suggestions" placeholder="e.g. Bench press" maxlength="60" required value="${escapeHtml(values.name || "")}" />
     </label>
     <label>Sets<input name="sets" type="number" min="1" max="99" inputmode="numeric" required value="${values.sets || 3}" /></label>
-    <label>Reps<input name="reps" type="number" min="1" max="999" inputmode="numeric" required value="${values.reps || 8}" /></label>
+    <label>Goal reps<input name="reps" type="number" min="1" max="999" inputmode="numeric" required value="${values.reps || 8}" /></label>
     <label>Weight (lb)<input name="weight" type="number" min="0" max="9999" step="0.5" inputmode="decimal" required value="${values.weight ?? 0}" /></label>
-    <button class="delete-button remove-exercise" type="button" aria-label="Remove exercise">×</button>`;
+    <button class="delete-button remove-exercise" type="button" aria-label="Remove exercise">&times;</button>`;
   card.querySelector(".remove-exercise").addEventListener("click", () => {
     if (document.querySelectorAll(".exercise-card").length > 1) card.remove();
     else showToast("A workout needs at least one exercise.");
@@ -119,11 +143,18 @@ function addExercise(values = {}) {
   document.getElementById("exercise-list").append(card);
 }
 
-function resetWorkoutForm() {
+function resetWorkoutForm(exercises = [{}], name = "") {
   document.getElementById("workout-form").reset();
   document.getElementById("workout-date").value = localDateValue();
+  document.getElementById("workout-name").value = name;
   document.getElementById("exercise-list").innerHTML = "";
-  addExercise();
+  exercises.forEach(addExercise);
+}
+
+function startPlannedWorkout() {
+  resetWorkoutForm(PLAN_EXERCISES, "Balanced strength plan");
+  showView("log");
+  showToast("Today’s targets are ready. Adjust actual reps or weight as you go.");
 }
 
 function collectExercises() {
@@ -138,18 +169,39 @@ function collectExercises() {
 
 function renderWorkoutList(workouts, includeDelete = false) {
   if (!workouts.length) {
-    return `<div class="empty-state"><div class="empty-state-icon">↗</div><h3>No workouts yet</h3><p>Log your first session and your progress will show up here.</p><button class="button button-primary" data-view-link="log">Log a workout</button></div>`;
+    return `<div class="empty-state"><div class="empty-state-icon">↗</div><h3>No workouts yet</h3><p>Start your planned session and your progress will show up here.</p><button class="button button-primary" id="empty-plan-workout">Start today’s plan</button></div>`;
   }
   const cards = workouts.map((workout) => {
     const date = parseLocalDate(workout.date);
     const stats = workoutStats(workout);
     return `<article class="workout-card">
       <div class="date-block"><span>${date.toLocaleDateString("en-US", { month: "short" })}</span><strong>${date.getDate()}</strong></div>
-      <div><h3>${escapeHtml(workout.name)}</h3><p class="workout-meta">${workout.exercises.length} exercise${workout.exercises.length === 1 ? "" : "s"} · ${stats.sets} sets · ${formatNumber(stats.volume)} lb volume</p></div>
-      ${includeDelete ? `<button class="delete-button" data-delete-workout="${workout.id}" aria-label="Delete ${escapeHtml(workout.name)}">×</button>` : ""}
+      <div><h3>${escapeHtml(workout.name)}</h3><p class="workout-meta">${workout.exercises.length} exercises · ${stats.sets} sets · ${formatNumber(stats.volume)} lb volume</p></div>
+      ${includeDelete ? `<button class="delete-button" data-delete-workout="${workout.id}" aria-label="Delete ${escapeHtml(workout.name)}">&times;</button>` : ""}
     </article>`;
   }).join("");
   return `<div class="workout-list">${cards}</div>`;
+}
+
+function renderNutrition() {
+  const foods = todaysFoods();
+  const totals = foodTotals(foods);
+  for (const macro of ["protein", "carbs", "fat"]) {
+    document.getElementById(`${macro}-label`).textContent = `${formatNumber(totals[macro])} / ${NUTRITION_GOALS[macro]} g`;
+    document.getElementById(`${macro}-bar`).style.width = `${Math.min(totals[macro] / NUTRITION_GOALS[macro] * 100, 100)}%`;
+  }
+  document.getElementById("today-calories").textContent = formatNumber(totals.calories);
+  document.getElementById("food-total-calories").textContent = formatNumber(totals.calories);
+  document.getElementById("food-total-protein").textContent = `${formatNumber(totals.protein)} g`;
+  document.getElementById("food-total-carbs").textContent = `${formatNumber(totals.carbs)} g`;
+  document.getElementById("food-total-fat").textContent = `${formatNumber(totals.fat)} g`;
+
+  document.getElementById("food-entries").innerHTML = foods.length ? foods.slice().reverse().map((food) => `
+    <article class="food-entry">
+      <div><strong>${escapeHtml(food.description)}</strong><p>${formatNumber(food.protein)} g protein · ${formatNumber(food.carbs)} g carbs · ${formatNumber(food.fat)} g fat</p></div>
+      <strong>${formatNumber(food.calories)} cal</strong>
+      <button class="delete-button" data-delete-food="${food.id}" aria-label="Delete ${escapeHtml(food.description)}">&times;</button>
+    </article>`).join("") : `<div class="empty-state"><div class="empty-state-icon">◇</div><h3>Nothing logged today</h3><p>Use the form above or tap Speak to dictate a food name.</p></div>`;
 }
 
 function renderDashboard() {
@@ -164,10 +216,18 @@ function renderDashboard() {
   document.getElementById("weekly-sets").textContent = totals.sets;
   document.getElementById("weekly-volume").textContent = formatNumber(totals.volume);
   document.getElementById("goal-count").textContent = `${Math.min(weekly.length, WEEKLY_GOAL)} / ${WEEKLY_GOAL}`;
-  const progress = Math.min((weekly.length / WEEKLY_GOAL) * 100, 100);
-  document.getElementById("goal-progress").style.width = `${progress}%`;
-  const progressTrack = document.querySelector(".progress-track");
-  progressTrack.setAttribute("aria-valuenow", Math.min(weekly.length, WEEKLY_GOAL));
+  document.getElementById("goal-progress").style.width = `${Math.min(weekly.length / WEEKLY_GOAL * 100, 100)}%`;
+  document.querySelector(".progress-track").setAttribute("aria-valuenow", Math.min(weekly.length, WEEKLY_GOAL));
+
+  const strengthCount = weekly.filter((workout) => workout.exercises.length >= 5).length;
+  document.getElementById("strength-progress").textContent = `${strengthCount} / 2`;
+  const messages = [
+    "The next good choice matters more than the last imperfect one.",
+    "Strength preserved is progress earned.",
+    "Four miles builds the base. Consistency builds the result.",
+    "You do not need a perfect day—just a useful one."
+  ];
+  document.getElementById("motivation-message").textContent = messages[(weekly.length + new Date().getDay()) % messages.length];
 
   const start = startOfWeek();
   const completedDates = new Set(weekly.map((workout) => workout.date));
@@ -175,12 +235,12 @@ function renderDashboard() {
     const date = new Date(start);
     date.setDate(date.getDate() + index);
     const done = completedDates.has(localDateValue(date));
-    const label = date.toLocaleDateString("en-US", { weekday: "narrow" });
-    return `<div class="day-dot ${done ? "is-done" : ""}"><span>${done ? "✓" : date.getDate()}</span>${label}</div>`;
+    return `<div class="day-dot ${done ? "is-done" : ""}"><span>${done ? "✓" : date.getDate()}</span>${date.toLocaleDateString("en-US", { weekday: "narrow" })}</div>`;
   }).join("");
 
   const sorted = [...state.workouts].sort((a, b) => b.date.localeCompare(a.date));
   document.getElementById("recent-workouts").innerHTML = renderWorkoutList(sorted.slice(0, 3));
+  renderNutrition();
 }
 
 function renderHistory() {
@@ -192,6 +252,7 @@ function renderAll() {
   renderDashboard();
   renderHistory();
   bindDynamicNavigation();
+  document.querySelectorAll("#empty-plan-workout").forEach((button) => button.addEventListener("click", startPlannedWorkout));
 }
 
 function bindDynamicNavigation() {
@@ -211,7 +272,61 @@ function showToast(message) {
   toast.textContent = message;
   toast.classList.add("is-visible");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 2600);
+  toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 3000);
+}
+
+function startVoiceInput(button) {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    showToast("Speech recognition is not available in this browser. Try Safari or Chrome with microphone permission.");
+    return;
+  }
+  const target = document.getElementById(button.dataset.voiceTarget);
+  const recognition = new SpeechRecognition();
+  recognition.lang = "en-US";
+  recognition.interimResults = false;
+  button.classList.add("is-listening");
+  button.textContent = "Listening…";
+  recognition.onresult = (event) => {
+    const words = event.results[0][0].transcript;
+    target.value = target.value ? `${target.value} ${words}` : words;
+    target.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  recognition.onerror = () => showToast("I could not hear that. Check microphone permission and try again.");
+  recognition.onend = () => {
+    button.classList.remove("is-listening");
+    button.textContent = "● Speak";
+  };
+  recognition.start();
+}
+
+async function requestPlanAdaptation() {
+  const request = document.getElementById("adapt-request").value.trim();
+  if (!request) {
+    showToast("Describe what changed today first.");
+    return;
+  }
+  const status = document.getElementById("ai-status");
+  const result = document.getElementById("ai-result");
+  status.textContent = "Requesting a safe alternative…";
+  try {
+    const response = await fetch("/api/ai-plan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        request,
+        profile: { age: 74, height: "6'1\"", weight: 227, goalWeight: 217, dailyWalkingMiles: 4 }
+      })
+    });
+    if (!response.ok) throw new Error("not-connected");
+    const data = await response.json();
+    result.textContent = data.suggestion || "No suggestion was returned.";
+    result.hidden = false;
+    status.textContent = "Gemini alternative ready. Review it before using it.";
+  } catch {
+    result.hidden = true;
+    status.textContent = "Secure AI service not connected. The app needs a server-side Gemini endpoint; no API key is stored in this site.";
+  }
 }
 
 function initialize() {
@@ -221,7 +336,7 @@ function initialize() {
   });
   const datalist = document.createElement("datalist");
   datalist.id = "exercise-suggestions";
-  datalist.innerHTML = EXERCISE_SUGGESTIONS.map((name) => `<option value="${name}"></option>`).join("");
+  datalist.innerHTML = EXERCISE_SUGGESTIONS.map((name) => `<option value="${escapeHtml(name)}"></option>`).join("");
   document.body.append(datalist);
   applyTheme(state.preferences.theme);
   resetWorkoutForm();
@@ -230,22 +345,45 @@ function initialize() {
   document.getElementById("theme-toggle").addEventListener("click", toggleTheme);
   document.getElementById("mobile-theme-toggle").addEventListener("click", toggleTheme);
   document.getElementById("add-exercise").addEventListener("click", () => addExercise());
+  document.getElementById("start-plan-workout").addEventListener("click", startPlannedWorkout);
+  document.getElementById("dashboard-plan-workout").addEventListener("click", startPlannedWorkout);
+  document.getElementById("adapt-plan").addEventListener("click", requestPlanAdaptation);
+  document.querySelectorAll("[data-voice-target]").forEach((button) => button.addEventListener("click", () => startVoiceInput(button)));
+
   document.getElementById("workout-form").addEventListener("submit", (event) => {
     event.preventDefault();
-    const workout = {
+    state.workouts.push({
       id: makeId(),
       date: document.getElementById("workout-date").value,
       name: document.getElementById("workout-name").value.trim(),
       notes: document.getElementById("workout-notes").value.trim(),
       exercises: collectExercises()
-    };
-    state.workouts.push(workout);
+    });
     saveState();
     resetWorkoutForm();
     renderAll();
     showView("dashboard");
     showToast("Workout saved. Nice work.");
   });
+
+  document.getElementById("food-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    state.foods.push({
+      id: makeId(),
+      date: localDateValue(),
+      description: document.getElementById("food-description").value.trim(),
+      calories: Number(document.getElementById("food-calories").value),
+      protein: Number(document.getElementById("food-protein").value),
+      carbs: Number(document.getElementById("food-carbs").value),
+      fat: Number(document.getElementById("food-fat").value)
+    });
+    saveState();
+    event.target.reset();
+    ["food-protein", "food-carbs", "food-fat"].forEach((id) => document.getElementById(id).value = 0);
+    renderAll();
+    showToast("Food added to today’s totals.");
+  });
+
   document.getElementById("history-workouts").addEventListener("click", (event) => {
     const button = event.target.closest("[data-delete-workout]");
     if (!button) return;
@@ -255,6 +393,15 @@ function initialize() {
     saveState();
     renderAll();
     showToast("Workout deleted.");
+  });
+
+  document.getElementById("food-entries").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-delete-food]");
+    if (!button) return;
+    state.foods = state.foods.filter((item) => item.id !== button.dataset.deleteFood);
+    saveState();
+    renderAll();
+    showToast("Food entry deleted.");
   });
 }
 
