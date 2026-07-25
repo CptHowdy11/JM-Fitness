@@ -1,6 +1,6 @@
 # Current Status
 
-Last updated: 2026-07-23
+Last updated: 2026-07-25
 
 ## State
 
@@ -12,7 +12,7 @@ The static app includes a dashboard, daily weight tracking, plan-driven and free
 - No runtime dependencies or build process
 - Browser `localStorage` persistence using schema key `jm-fitness-state-v1`
 - Hash-free single-page navigation controlled in `app.js`
-- Live Cloudflare Worker AI adapter at `jm-fitness-ai.jm-fitness-cpthowdy11.workers.dev`; no client-side credential
+- Live Cloudflare Worker AI adapter at `jm-fitness-ai.jm-fitness-cpthowdy11.workers.dev`; Gemini-first with Workers AI fallback and no client-side credential
 
 ## Verification
 
@@ -36,6 +36,7 @@ The static app includes a dashboard, daily weight tracking, plan-driven and free
 - Personalized plan content syncs through the deployed source, but workout records do not sync between devices.
 - Food records also remain device-local.
 - Weight records remain device-local and support one updated entry per date.
-- The protected Cloudflare Worker is deployed, but Google rejects the configured value with `API_KEY_INVALID`. Replace the value in `.env.local` and update the encrypted Worker secret before publishing the frontend connection.
+- Google rejects the configured Gemini value with `API_KEY_INVALID`; requests continue through Workers AI. Replace the encrypted secret only if Gemini specifically is required.
+- AI food nutrition is an estimate and should be verified against packaging or a trusted database when precision matters.
 - Speech-recognition availability varies by browser; the device keyboard’s dictation remains a fallback.
 - Weekly progress uses workout count against a fixed goal of four.

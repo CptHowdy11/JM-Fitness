@@ -1,26 +1,21 @@
-# Secure Gemini adapter
+# Secure AI adapter
 
-The browser calls the Cloudflare Worker route `/api/ai-plan` with JSON:
+The browser calls the Cloudflare Worker route `/api/ai-plan`. Supported actions are:
 
 ```json
 {
+  "action": "adapt_plan",
   "request": "I am traveling with no equipment",
-  "profile": {
-    "age": 74,
-    "height": "6'1\"",
-    "weight": 227,
-    "goalWeight": 217,
-    "dailyWalkingMiles": 4
-  }
+  "context": {}
 }
 ```
 
-The endpoint must return `{ "suggestion": "..." }`.
+- `adapt_plan`: returns a structured revised workout, nutrition strategy, and safety note.
+- `estimate_food`: accepts `description` and returns estimated calories and macros.
+- `motivate`: returns a short original motivational message based on recent progress.
 
-The production implementation lives in `worker.js` and is deployed as the `jm-fitness-ai` Cloudflare Worker. The static app remains on GitHub Pages and calls the Worker over a restricted CORS connection.
+The production implementation lives in `worker.js` and is deployed as `jm-fitness-ai`. It tries Gemini first when `GEMINI_API_KEY` is valid, then falls back to the Cloudflare `AI` binding using `@cf/meta/llama-3.1-8b-instruct`. Responses include a `provider` field.
 
-## Security requirement
+## Security requirements
 
-Never put a Gemini API key in `app.js`, HTML, Git history, or a client-side environment variable. Deploy this endpoint on a serverless host and store the replacement key there as a secret named `GEMINI_API_KEY`. Restrict the key to the required API and configure billing limits. GitHub Pages cannot execute this endpoint.
-
-The previously shared key must be revoked before creating the server secret.
+Never put an AI key in `app.js`, HTML, Git history, or a client-side environment variable. Store Gemini as the encrypted Worker secret `GEMINI_API_KEY`. Browser access is restricted to the published GitHub Pages origin. AI nutrition values are approximate and the app leaves them editable before saving.

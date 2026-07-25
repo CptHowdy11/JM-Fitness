@@ -15,7 +15,7 @@ Build JM Fitness into a simple, trustworthy fitness tracker that makes logging a
 5. Update `docs/STATUS.md` and append to `docs/WORKLOG.md` after material work.
 6. Record lasting technical or product choices in `docs/DECISIONS.md`.
 7. Verify the browser console is clean and core flows work before handing off.
-8. Never commit an AI credential. Gemini access must use a protected server-side secret and `/api/ai-plan`.
+8. Never commit an AI credential. AI access must use the protected Cloudflare Worker at `/api/ai-plan`; Gemini is optional and Workers AI is the fallback.
 
 ## Definition of done
 

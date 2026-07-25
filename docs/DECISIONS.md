@@ -44,3 +44,12 @@ Status: Accepted
 Keep the existing versioned storage key and add a default empty `foods` collection when loading older data.
 
 Why: existing workouts continue to load without a disruptive migration while food entries gain the same local-first privacy model.
+
+## ADR-006 — Resilient server-side AI routing
+
+Date: 2026-07-25
+Status: Accepted
+
+Route workout adaptation, food estimation, and motivational generation through one Cloudflare Worker. Try Gemini when its secret is valid, then fall back to the Cloudflare Workers AI binding.
+
+Why: the app remains useful when one provider or credential fails, credentials stay out of the public site, and structured responses can safely preload editable workout and food forms. Generated nutrition is labeled as approximate; motivational text is original rather than falsely attributed to a real person.

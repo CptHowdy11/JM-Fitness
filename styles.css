@@ -224,6 +224,7 @@ textarea { resize: vertical; }
 .chart-track.fat span { background: #7b6ca8; }
 .motivation-card { display: flex; flex-direction: column; justify-content: center; background: var(--accent-soft); }
 .motivation-card blockquote { margin: 12px 0 24px; font-family: "Manrope"; font-size: 1.25rem; font-weight: 700; line-height: 1.45; }
+.motivation-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .exercise-progress { display: flex; justify-content: space-between; margin-bottom: 18px; color: var(--muted); font-size: .78rem; }
 .exercise-progress strong { color: var(--accent); }
 .plan-start-button { margin-top: 18px; color: var(--accent); background: white; }
@@ -235,8 +236,14 @@ textarea { resize: vertical; }
 .adapt-panel > div > p:not(.eyebrow) { color: var(--muted); }
 .adapt-controls { display: grid; gap: 10px; }
 .connection-status { margin: 0; color: var(--muted); font-size: .75rem; }
-.ai-result { padding: 16px; border-radius: 13px; white-space: pre-wrap; background: var(--surface-soft); }
+.ai-result { padding: 16px; border-radius: 13px; background: var(--surface-soft); }
+.ai-result h3 { margin: 14px 0 6px; font-size: 1rem; }
+.ai-result h3:first-child { margin-top: 0; }
+.ai-result p { margin-bottom: 9px; }
+.ai-result ul { margin: 7px 0 12px; padding-left: 20px; }
 .food-form { display: grid; grid-template-columns: 2fr repeat(4, 1fr) auto; gap: 12px; align-items: end; margin-bottom: 18px; box-shadow: none; }
+.food-estimate-button { grid-column: 1 / -1; justify-self: start; }
+.food-ai-note { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: .75rem; }
 .daily-total-strip { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 32px; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--line); }
 .daily-total-strip div { padding: 18px; background: var(--surface); }
 .daily-total-strip span { display: block; color: var(--muted); font-size: .7rem; text-transform: uppercase; }
@@ -290,6 +297,7 @@ textarea { resize: vertical; }
   .adapt-panel { grid-template-columns: 1fr; }
   .food-form { grid-template-columns: 1fr 1fr; }
   .food-description { grid-column: 1 / -1; }
+  .food-estimate-button { width: 100%; }
   .weight-panel-heading { align-items: stretch; flex-direction: column; }
   .weight-form { grid-template-columns: 1fr 1fr; }
   .weight-form .button { grid-column: 1 / -1; }

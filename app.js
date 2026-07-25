@@ -23,6 +23,7 @@ const EXERCISE_SUGGESTIONS = [
 const defaultState = { workouts: [], foods: [], weights: [], preferences: { theme: "light" } };
 let state = loadState();
 let exerciseSequence = 0;
+let adaptedWorkout = null;
 
 function loadState() {
   try {
@@ -348,6 +349,17 @@ function startVoiceInput(button) {
   recognition.start();
 }
 
+async function callAI(payload) {
+  const response = await fetch(AI_PLAN_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "AI request failed.");
+  return data;
+}
+
 async function requestPlanAdaptation() {
   const request = document.getElementById("adapt-request").value.trim();
   if (!request) {
@@ -356,24 +368,67 @@ async function requestPlanAdaptation() {
   }
   const status = document.getElementById("ai-status");
   const result = document.getElementById("ai-result");
-  status.textContent = "Requesting a safe alternative…";
+  const useButton = document.getElementById("use-adapted-workout");
+  status.textContent = "Creating a safe alternative…";
+  useButton.hidden = true;
   try {
-    const response = await fetch(AI_PLAN_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        request,
-        profile: { age: 74, height: "6'1\"", weight: 227, goalWeight: 217, dailyWalkingMiles: 4 }
-      })
+    const data = await callAI({
+      action: "adapt_plan",
+      request,
+      context: {
+        foods: todaysFoods().map(({ description, calories, protein, carbs, fat }) => ({ description, calories, protein, carbs, fat })),
+        workoutsThisWeek: thisWeeksWorkouts().length
+      }
     });
-    if (!response.ok) throw new Error("not-connected");
-    const data = await response.json();
-    result.textContent = data.suggestion || "No suggestion was returned.";
+    adaptedWorkout = { name: data.workoutName, exercises: data.workout };
+    result.innerHTML = `
+      <h3>${escapeHtml(data.workoutName)}</h3>
+      <p>${escapeHtml(data.summary)}</p>
+      <ul>${data.workout.map((item) => `<li><strong>${escapeHtml(item.name)}</strong> — ${item.sets} × ${item.reps}${item.weight ? ` at ${item.weight} lb` : ""}</li>`).join("")}</ul>
+      <p><strong>Food strategy:</strong> ${escapeHtml(data.nutrition)}</p>
+      <p><strong>Safety:</strong> ${escapeHtml(data.safety)}</p>`;
     result.hidden = false;
-    status.textContent = "Gemini alternative ready. Review it before using it.";
+    useButton.hidden = false;
+    status.textContent = `Alternative ready via ${data.provider === "gemini" ? "Gemini" : "Cloudflare AI"}. Review before using.`;
+  } catch (error) {
+    status.textContent = error.message || "AI could not respond. Please try again shortly.";
+  }
+}
+
+async function estimateFood() {
+  const description = document.getElementById("food-description").value.trim();
+  const note = document.getElementById("food-ai-note");
+  if (!description) {
+    showToast("Describe the food first.");
+    return;
+  }
+  note.textContent = "Estimating calories and macros…";
+  try {
+    const data = await callAI({ action: "estimate_food", description });
+    document.getElementById("food-calories").value = data.calories;
+    document.getElementById("food-protein").value = data.protein;
+    document.getElementById("food-carbs").value = data.carbs;
+    document.getElementById("food-fat").value = data.fat;
+    note.textContent = `${data.note} Confidence: ${data.confidence}. Review before saving.`;
+  } catch (error) {
+    note.textContent = error.message || "Could not estimate this food. Enter the label values manually.";
+  }
+}
+
+async function requestMotivation() {
+  const message = document.getElementById("motivation-message");
+  const original = message.textContent;
+  message.textContent = "Finding the right words for today…";
+  try {
+    const latest = sortedWeights().at(-1);
+    const data = await callAI({
+      action: "motivate",
+      context: { workoutsThisWeek: thisWeeksWorkouts().length, latestWeight: latest?.weight || null }
+    });
+    message.textContent = data.message || original;
   } catch {
-    result.hidden = true;
-    status.textContent = "Gemini could not respond. Please try again shortly.";
+    message.textContent = original;
+    showToast("A new message is unavailable right now.");
   }
 }
 
@@ -399,6 +454,14 @@ function initialize() {
   document.getElementById("start-plan-workout").addEventListener("click", startPlannedWorkout);
   document.getElementById("dashboard-plan-workout").addEventListener("click", startPlannedWorkout);
   document.getElementById("adapt-plan").addEventListener("click", requestPlanAdaptation);
+  document.getElementById("estimate-food").addEventListener("click", estimateFood);
+  document.getElementById("new-motivation").addEventListener("click", requestMotivation);
+  document.getElementById("use-adapted-workout").addEventListener("click", () => {
+    if (!adaptedWorkout) return;
+    resetWorkoutForm(adaptedWorkout.exercises, adaptedWorkout.name);
+    showView("log");
+    showToast("Adapted workout loaded. Adjust actual results as you go.");
+  });
   document.querySelectorAll("[data-voice-target]").forEach((button) => button.addEventListener("click", () => startVoiceInput(button)));
 
   document.getElementById("workout-form").addEventListener("submit", (event) => {

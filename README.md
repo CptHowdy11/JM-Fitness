@@ -23,7 +23,9 @@ Then visit `http://localhost:8000`.
 - Dashboard calorie, macro, and strength-progress charts
 - Daily weigh-ins with update-in-place entries, goal progress, and a 14-entry trend chart
 - Speech input for food, workout notes, and plan-adaptation requests where supported
-- Gemini plan-adaptation interface designed for a secure server endpoint
+- AI workout adaptation based on location, time, equipment, and circumstances
+- AI nutrition estimates that prefill calories and macros for review
+- AI-generated motivational messages
 - Persistent browser storage
 - Light and dark themes
 - Responsive mobile and desktop layout
@@ -46,6 +48,6 @@ Workout information is saved only in the current browser under the `jm-fitness-s
 
 The personalized plan is part of the published app itself, so it is visible from every device that opens the site. Workout and food records remain device-specific until cloud synchronization is added.
 
-## Gemini integration
+## AI integration
 
-The browser sends adaptation requests to the `jm-fitness-ai` Cloudflare Worker. The Gemini key is stored as an encrypted Worker secret and never placed in browser source. See `api/README.md` for the contract and security requirements.
+The browser sends AI requests to the `jm-fitness-ai` Cloudflare Worker. The Worker tries Gemini when a valid encrypted secret is available and automatically falls back to Cloudflare Workers AI. No credential is placed in browser source. Food values are estimates and should be checked against labels when precision matters. See `api/README.md`.

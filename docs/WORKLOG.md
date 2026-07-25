@@ -47,3 +47,12 @@ Append entries; do not rewrite history.
 - Added latest weight, total change, pounds remaining, and goal-percentage summaries.
 - Added a responsive 14-entry weight trend chart to the overview.
 - Extended older local state safely by defaulting missing `weights` data to an empty list.
+
+## 2026-07-25 — AI reliability and structured actions
+
+- Expanded the protected Worker to support structured workout adaptation, food nutrition estimation, and original motivational messages.
+- Added Cloudflare Workers AI as an automatic fallback when Gemini is unavailable or rejects its credential.
+- Added one-tap loading of an adapted workout into the exercise logger.
+- Added editable AI calorie and macro prefilling to the food logger.
+- Added on-demand motivational generation without inventing quote attribution.
+- Restricted cross-origin access, validated inputs and outputs, limited request sizes, and kept all credentials server-side.
