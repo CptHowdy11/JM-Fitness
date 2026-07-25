@@ -123,6 +123,27 @@
             </article>
           </div>
 
+          <article class="panel weight-panel" aria-labelledby="weight-title">
+            <div class="weight-panel-heading">
+              <div>
+                <p class="eyebrow">Daily weigh-in</p>
+                <h2 id="weight-title">Progress toward 217</h2>
+                <p class="weight-summary" id="weight-summary">Add today’s weight to begin tracking your trend.</p>
+              </div>
+              <form class="weight-form" id="weight-form">
+                <label>Date<input id="weight-date" type="date" required /></label>
+                <label>Weight (lb)<input id="weight-value" type="number" min="100" max="500" step="0.1" inputmode="decimal" required placeholder="227.0" /></label>
+                <button class="button button-primary" type="submit">Save weight</button>
+              </form>
+            </div>
+            <div class="weight-progress-row">
+              <div><span>Latest</span><strong id="latest-weight">—</strong></div>
+              <div><span>Change</span><strong id="weight-change">—</strong></div>
+              <div><span>To goal</span><strong id="weight-to-goal">—</strong></div>
+            </div>
+            <div class="weight-chart" id="weight-chart" aria-label="Recent weight trend"></div>
+          </article>
+
           <section class="recent-section" aria-labelledby="recent-title">
             <div class="section-heading">
               <div><p class="eyebrow">Your activity</p><h2 id="recent-title">Recent workouts</h2></div>
@@ -285,7 +306,7 @@
             <div class="adapt-controls">
               <div class="voice-field"><textarea id="adapt-request" rows="3" maxlength="500" placeholder="Example: I’m in a hotel with 20 minutes and no equipment."></textarea><button class="voice-button" type="button" data-voice-target="adapt-request" aria-label="Dictate circumstances">● Speak</button></div>
               <button class="button button-primary" id="adapt-plan" type="button">Suggest an alternative</button>
-              <p class="connection-status" id="ai-status">Secure AI service not connected yet.</p>
+              <p class="connection-status" id="ai-status">Cloudflare is connected; a valid Gemini key is required.</p>
               <div class="ai-result" id="ai-result" hidden></div>
             </div>
           </article>

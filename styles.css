@@ -245,6 +245,20 @@ textarea { resize: vertical; }
 .food-entry:first-child { border-radius: 16px 16px 0 0; }
 .food-entry:last-child { border-bottom: 0; border-radius: 0 0 16px 16px; }
 .food-entry p { margin: 0; color: var(--muted); font-size: .75rem; }
+.weight-panel { margin-top: 18px; box-shadow: none; }
+.weight-panel-heading { display: flex; align-items: end; justify-content: space-between; gap: 28px; }
+.weight-summary { margin: 7px 0 0; color: var(--muted); font-size: .82rem; }
+.weight-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
+.weight-form label { min-width: 130px; }
+.weight-progress-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin: 26px 0; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--line); }
+.weight-progress-row div { padding: 15px 18px; background: var(--bg); }
+.weight-progress-row span { display: block; color: var(--muted); font-size: .66rem; font-weight: 700; text-transform: uppercase; }
+.weight-progress-row strong { font-family: "Manrope"; font-size: 1.05rem; }
+.weight-chart { display: flex; min-height: 150px; align-items: end; gap: 7px; padding: 28px 8px 0; border-top: 1px solid var(--line); }
+.weight-bar-item { display: grid; height: 125px; min-width: 22px; flex: 1; grid-template-rows: 18px 1fr 18px; justify-items: center; align-items: end; }
+.weight-bar { width: min(28px, 70%); min-height: 8px; border-radius: 7px 7px 3px 3px; background: var(--accent); }
+.weight-bar-value, .weight-bar-item small { color: var(--muted); font-size: .58rem; }
+.weight-chart-empty { width: 100%; align-self: center; color: var(--muted); text-align: center; font-size: .8rem; }
 
 @keyframes fade-in { from { opacity: 0; transform: translateY(5px); } }
 @media (max-width: 900px) {
@@ -276,6 +290,9 @@ textarea { resize: vertical; }
   .adapt-panel { grid-template-columns: 1fr; }
   .food-form { grid-template-columns: 1fr 1fr; }
   .food-description { grid-column: 1 / -1; }
+  .weight-panel-heading { align-items: stretch; flex-direction: column; }
+  .weight-form { grid-template-columns: 1fr 1fr; }
+  .weight-form .button { grid-column: 1 / -1; }
   .metric-grid { gap: 12px; }
   .metric-card { min-height: 145px; }
   .metric-card p { margin-bottom: 13px; }
@@ -298,6 +315,9 @@ textarea { resize: vertical; }
   .exercise-plan-grid { grid-template-columns: 1fr; }
   .safety-note { grid-template-columns: 1fr; }
   .daily-total-strip { grid-template-columns: 1fr 1fr; }
+  .weight-progress-row { grid-template-columns: 1fr; }
+  .weight-chart { gap: 3px; overflow-x: auto; }
+  .weight-bar-item { min-width: 28px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }

@@ -38,6 +38,9 @@ The state is JSON stored at `jm-fitness-state-v1`:
   foods: [{
     id, date, description, calories, protein, carbs, fat
   }],
+  weights: [{
+    id, date, weight
+  }],
   preferences: { theme }
 }
 ```

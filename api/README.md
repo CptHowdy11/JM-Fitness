@@ -1,6 +1,6 @@
 # Secure Gemini adapter
 
-The browser calls `POST /api/ai-plan` with JSON:
+The browser calls the Cloudflare Worker route `/api/ai-plan` with JSON:
 
 ```json
 {
@@ -16,6 +16,8 @@ The browser calls `POST /api/ai-plan` with JSON:
 ```
 
 The endpoint must return `{ "suggestion": "..." }`.
+
+The production implementation lives in `worker.js` and is deployed as the `jm-fitness-ai` Cloudflare Worker. The static app remains on GitHub Pages and calls the Worker over a restricted CORS connection.
 
 ## Security requirement
 

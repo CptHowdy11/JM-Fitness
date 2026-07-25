@@ -1,5 +1,7 @@
 node_modules/
 dist/
+public/
+.wrangler/
 .env
 .env.*
 !.env.example
@@ -8,4 +10,3 @@ Thumbs.db
 *.log
 .vscode/
 .idea/
-

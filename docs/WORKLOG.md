@@ -31,3 +31,19 @@ Append entries; do not rewrite history.
 - Added a Gemini adaptation interface that calls a protected `/api/ai-plan` endpoint.
 - Refused to embed a shared Gemini key in public browser source; documented revocation and server-side-secret requirements.
 - Extended old local state safely by defaulting missing `foods` data to an empty list.
+
+## 2026-07-23 — Cloudflare Gemini deployment
+
+- Created the Cloudflare account subdomain `jm-fitness-cpthowdy11.workers.dev`.
+- Deployed the API-only `jm-fitness-ai` Worker with structured error logging and observability.
+- Stored `GEMINI_API_KEY` as an encrypted Worker secret rather than browser source.
+- Restricted browser access to the published GitHub Pages origin and limited request size and output length.
+- Connected the static app to the live Worker endpoint while retaining GitHub Pages hosting.
+- End-to-end testing reached the Worker successfully, but Google returned `API_KEY_INVALID`; frontend publication is paused until a valid key replaces the local and Worker values.
+
+## 2026-07-24 — Daily weight tracking
+
+- Added one weigh-in per date with update-in-place behavior.
+- Added latest weight, total change, pounds remaining, and goal-percentage summaries.
+- Added a responsive 14-entry weight trend chart to the overview.
+- Extended older local state safely by defaulting missing `weights` data to an empty list.

@@ -1,6 +1,9 @@
 const STORAGE_KEY = "jm-fitness-state-v1";
+const AI_PLAN_ENDPOINT = "https://jm-fitness-ai.jm-fitness-cpthowdy11.workers.dev/api/ai-plan";
 const WEEKLY_GOAL = 4;
 const NUTRITION_GOALS = { calories: 2300, protein: 115, carbs: 250, fat: 75 };
+const STARTING_WEIGHT = 227;
+const GOAL_WEIGHT = 217;
 const PLAN_EXERCISES = [
   { name: "Push-ups", sets: 3, reps: 20, weight: 0 },
   { name: "Resistance band or dumbbell rows", sets: 3, reps: 12, weight: 0 },
@@ -17,7 +20,7 @@ const EXERCISE_SUGGESTIONS = [
   "Back squat", "Bench press", "Deadlift", "Pull-up", "Barbell row", "Lunge", "Leg press", "Lat pulldown", "Bicep curl"
 ];
 
-const defaultState = { workouts: [], foods: [], preferences: { theme: "light" } };
+const defaultState = { workouts: [], foods: [], weights: [], preferences: { theme: "light" } };
 let state = loadState();
 let exerciseSequence = 0;
 
@@ -28,6 +31,7 @@ function loadState() {
     return {
       workouts: saved.workouts,
       foods: Array.isArray(saved.foods) ? saved.foods : [],
+      weights: Array.isArray(saved.weights) ? saved.weights : [],
       preferences: { ...defaultState.preferences, ...saved.preferences }
     };
   } catch {
@@ -77,6 +81,10 @@ function foodTotals(foods = todaysFoods()) {
     for (const key of ["calories", "protein", "carbs", "fat"]) total[key] += Number(food[key]) || 0;
     return total;
   }, { calories: 0, protein: 0, carbs: 0, fat: 0 });
+}
+
+function sortedWeights() {
+  return [...state.weights].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 function workoutStats(workout) {
@@ -204,6 +212,45 @@ function renderNutrition() {
     </article>`).join("") : `<div class="empty-state"><div class="empty-state-icon">◇</div><h3>Nothing logged today</h3><p>Use the form above or tap Speak to dictate a food name.</p></div>`;
 }
 
+function renderWeightProgress() {
+  const weights = sortedWeights();
+  const latest = weights.at(-1);
+  const first = weights[0];
+  const latestValue = latest ? Number(latest.weight) : null;
+  const change = latest && first ? latestValue - Number(first.weight) : null;
+  const remaining = latest ? latestValue - GOAL_WEIGHT : null;
+
+  document.getElementById("latest-weight").textContent = latest ? `${latestValue.toFixed(1)} lb` : "—";
+  document.getElementById("weight-change").textContent = change === null ? "—" : `${change > 0 ? "+" : ""}${change.toFixed(1)} lb`;
+  document.getElementById("weight-to-goal").textContent = remaining === null ? "—" : remaining <= 0 ? "Goal reached" : `${remaining.toFixed(1)} lb`;
+
+  const summary = document.getElementById("weight-summary");
+  if (!latest) {
+    summary.textContent = "Add today’s weight to begin tracking your trend.";
+  } else {
+    const progress = Math.max(0, Math.min((STARTING_WEIGHT - latestValue) / (STARTING_WEIGHT - GOAL_WEIGHT) * 100, 100));
+    summary.textContent = `${progress.toFixed(0)}% of your ten-pound goal complete. Latest entry: ${parseLocalDate(latest.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}.`;
+  }
+
+  const recent = weights.slice(-14);
+  const values = recent.map((entry) => Number(entry.weight));
+  const minimum = values.length ? Math.min(...values, GOAL_WEIGHT) - 1 : GOAL_WEIGHT - 1;
+  const maximum = values.length ? Math.max(...values, STARTING_WEIGHT) + 1 : STARTING_WEIGHT + 1;
+  const range = Math.max(maximum - minimum, 1);
+  document.getElementById("weight-chart").innerHTML = recent.length
+    ? recent.map((entry) => {
+      const value = Number(entry.weight);
+      const height = 18 + ((value - minimum) / range) * 72;
+      const date = parseLocalDate(entry.date);
+      return `<div class="weight-bar-item" title="${date.toLocaleDateString()} — ${value.toFixed(1)} lb">
+        <span class="weight-bar-value">${value.toFixed(1)}</span>
+        <div class="weight-bar" style="height:${height}%"></div>
+        <small>${date.toLocaleDateString("en-US", { month: "numeric", day: "numeric" })}</small>
+      </div>`;
+    }).join("")
+    : `<div class="weight-chart-empty">Your last 14 weigh-ins will appear here.</div>`;
+}
+
 function renderDashboard() {
   const weekly = thisWeeksWorkouts();
   const totals = weekly.reduce((result, workout) => {
@@ -241,6 +288,7 @@ function renderDashboard() {
   const sorted = [...state.workouts].sort((a, b) => b.date.localeCompare(a.date));
   document.getElementById("recent-workouts").innerHTML = renderWorkoutList(sorted.slice(0, 3));
   renderNutrition();
+  renderWeightProgress();
 }
 
 function renderHistory() {
@@ -310,7 +358,7 @@ async function requestPlanAdaptation() {
   const result = document.getElementById("ai-result");
   status.textContent = "Requesting a safe alternative…";
   try {
-    const response = await fetch("/api/ai-plan", {
+    const response = await fetch(AI_PLAN_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -325,7 +373,7 @@ async function requestPlanAdaptation() {
     status.textContent = "Gemini alternative ready. Review it before using it.";
   } catch {
     result.hidden = true;
-    status.textContent = "Secure AI service not connected. The app needs a server-side Gemini endpoint; no API key is stored in this site.";
+    status.textContent = "Gemini could not respond. Please try again shortly.";
   }
 }
 
@@ -334,6 +382,9 @@ function initialize() {
   document.getElementById("today-label").textContent = today.toLocaleDateString("en-US", {
     weekday: "long", month: "long", day: "numeric"
   });
+  document.getElementById("weight-date").value = localDateValue();
+  const todaysWeight = state.weights.find((entry) => entry.date === localDateValue());
+  if (todaysWeight) document.getElementById("weight-value").value = todaysWeight.weight;
   const datalist = document.createElement("datalist");
   datalist.id = "exercise-suggestions";
   datalist.innerHTML = EXERCISE_SUGGESTIONS.map((name) => `<option value="${escapeHtml(name)}"></option>`).join("");
@@ -382,6 +433,23 @@ function initialize() {
     ["food-protein", "food-carbs", "food-fat"].forEach((id) => document.getElementById(id).value = 0);
     renderAll();
     showToast("Food added to today’s totals.");
+  });
+
+  document.getElementById("weight-date").addEventListener("change", (event) => {
+    const existing = state.weights.find((entry) => entry.date === event.target.value);
+    document.getElementById("weight-value").value = existing ? existing.weight : "";
+  });
+
+  document.getElementById("weight-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const date = document.getElementById("weight-date").value;
+    const weight = Number(document.getElementById("weight-value").value);
+    const existing = state.weights.find((entry) => entry.date === date);
+    if (existing) existing.weight = weight;
+    else state.weights.push({ id: makeId(), date, weight });
+    saveState();
+    renderAll();
+    showToast(existing ? "Weight entry updated." : "Weight saved.");
   });
 
   document.getElementById("history-workouts").addEventListener("click", (event) => {
