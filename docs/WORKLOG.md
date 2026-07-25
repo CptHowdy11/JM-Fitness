@@ -64,3 +64,13 @@ Append entries; do not rewrite history.
 - Directed adaptations to avoid both beginner-level undertraining and abrupt increases beyond demonstrated capacity.
 - Verified the corrected local Gemini key directly against Google with an HTTP 200 response.
 - Disabled Gemini 2.5 Flash thinking for these compact structured tasks so reasoning tokens do not truncate the required JSON response.
+
+## 2026-07-25 — Feedback, cloud recovery, and nightly Drive backup
+
+- Created the `jm-fitness-data` D1 database with snapshot, feedback, and system-status tables.
+- Added protected save, restore, feedback submission, feedback history, and backup-status Worker routes.
+- Added a Feedback & Backup screen explaining overnight behavior and approval boundaries.
+- Added local-first background sync and an explicit cloud-restore action.
+- Created and verified the private `JM Fitness Backups` Google Drive folder.
+- Created the active 2:00 AM Central Codex automation `jm-fitness-nightly-backup-and-feedback`.
+- Verified the live protected save, restore, submit, and list flows; removed the temporary test comment.

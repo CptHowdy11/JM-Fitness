@@ -1,5 +1,7 @@
 const STORAGE_KEY = "jm-fitness-state-v1";
+const SYNC_KEY_STORAGE = "jm-fitness-sync-key";
 const AI_PLAN_ENDPOINT = "https://jm-fitness-ai.jm-fitness-cpthowdy11.workers.dev/api/ai-plan";
+const CLOUD_API_ROOT = "https://jm-fitness-ai.jm-fitness-cpthowdy11.workers.dev";
 const WEEKLY_GOAL = 4;
 const NUTRITION_GOALS = { calories: 2300, protein: 115, carbs: 250, fat: 75 };
 const STARTING_WEIGHT = 227;
@@ -46,6 +48,7 @@ const defaultState = { workouts: [], foods: [], weights: [], preferences: { them
 let state = loadState();
 let exerciseSequence = 0;
 let adaptedWorkout = null;
+let syncTimer = null;
 
 function loadState() {
   try {
@@ -64,6 +67,7 @@ function loadState() {
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  queueCloudSync();
 }
 
 function localDateValue(date = new Date()) {
@@ -415,6 +419,100 @@ async function callAI(payload) {
   return data;
 }
 
+function connectedSyncKey() {
+  return localStorage.getItem(SYNC_KEY_STORAGE) || "";
+}
+
+async function cloudRequest(path, options = {}) {
+  const key = connectedSyncKey();
+  if (!key) throw new Error("Connect this device with the project sync code first.");
+  const response = await fetch(`${CLOUD_API_ROOT}${path}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      "X-JM-Sync-Key": key,
+      ...(options.headers || {})
+    }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Cloud request failed.");
+  return data;
+}
+
+function setSyncStatus(message) {
+  const element = document.getElementById("sync-status");
+  if (element) element.textContent = message;
+}
+
+function queueCloudSync() {
+  if (!connectedSyncKey()) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => syncToCloud().catch(() => {
+    setSyncStatus("Saved locally. Cloud backup will retry after the next change.");
+  }), 900);
+}
+
+async function syncToCloud() {
+  setSyncStatus("Saving an encrypted-in-transit cloud copy…");
+  const result = await cloudRequest("/api/data", {
+    method: "POST",
+    body: JSON.stringify({
+      snapshot: {
+        schemaVersion: 1,
+        exportedAt: new Date().toISOString(),
+        state
+      }
+    })
+  });
+  setSyncStatus(`Cloud copy updated ${new Date(result.updatedAt).toLocaleString()}. Nightly Drive backup is automatic.`);
+  return result;
+}
+
+async function loadFeedback() {
+  const list = document.getElementById("feedback-list");
+  try {
+    const data = await cloudRequest("/api/feedback");
+    document.getElementById("backup-status").textContent = data.lastBackup
+      ? `Last Google Drive backup: ${new Date(data.lastBackup).toLocaleString()}.`
+      : "Cloud sync is active. The first Google Drive backup will be created during the next nightly run.";
+    list.innerHTML = data.feedback.length
+      ? data.feedback.map((item) => `
+        <article class="feedback-entry">
+          <div class="feedback-entry-header"><strong>${escapeHtml(item.category)}</strong><span class="status-pill">${escapeHtml(item.status.replaceAll("_", " "))}</span></div>
+          <p>${escapeHtml(item.message)}</p>
+          ${item.agent_response ? `<p><strong>Codex:</strong> ${escapeHtml(item.agent_response)}</p>` : ""}
+          <small>${new Date(item.created_at).toLocaleString()} · ${escapeHtml(item.priority)} priority${item.commit_sha ? ` · ${escapeHtml(item.commit_sha.slice(0, 8))}` : ""}</small>
+        </article>`).join("")
+      : `<div class="empty-state"><p>No comments have been submitted yet.</p></div>`;
+  } catch (error) {
+    list.innerHTML = `<div class="empty-state"><p>${escapeHtml(error.message)}</p></div>`;
+  }
+}
+
+async function restoreCloudCopy() {
+  if (!connectedSyncKey()) {
+    showToast("Enter and save the sync code first.");
+    return;
+  }
+  if (!confirm("Replace this browser’s current logs with the latest cloud copy?")) return;
+  try {
+    const data = await cloudRequest("/api/data");
+    if (!data.snapshot?.state) throw new Error("No cloud backup is available yet.");
+    const restored = data.snapshot.state;
+    state = {
+      workouts: Array.isArray(restored.workouts) ? restored.workouts : [],
+      foods: Array.isArray(restored.foods) ? restored.foods : [],
+      weights: Array.isArray(restored.weights) ? restored.weights : [],
+      preferences: { ...defaultState.preferences, ...restored.preferences }
+    };
+    saveState();
+    renderAll();
+    showToast("Cloud copy restored to this device.");
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
 async function requestPlanAdaptation() {
   const request = document.getElementById("adapt-request").value.trim();
   if (!request) {
@@ -498,6 +596,12 @@ function initialize() {
   applyTheme(state.preferences.theme);
   resetWorkoutForm();
   renderAll();
+  if (connectedSyncKey()) {
+    document.getElementById("sync-key").value = connectedSyncKey();
+    setSyncStatus("Connected. Checking cloud status…");
+    queueCloudSync();
+    loadFeedback();
+  }
 
   document.getElementById("theme-toggle").addEventListener("click", toggleTheme);
   document.getElementById("mobile-theme-toggle").addEventListener("click", toggleTheme);
@@ -507,6 +611,42 @@ function initialize() {
   document.getElementById("adapt-plan").addEventListener("click", requestPlanAdaptation);
   document.getElementById("estimate-food").addEventListener("click", estimateFood);
   document.getElementById("new-motivation").addEventListener("click", requestMotivation);
+  document.getElementById("connection-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const key = document.getElementById("sync-key").value.trim();
+    localStorage.setItem(SYNC_KEY_STORAGE, key);
+    try {
+      await syncToCloud();
+      await loadFeedback();
+      showToast("This device is connected and backed up.");
+    } catch (error) {
+      localStorage.removeItem(SYNC_KEY_STORAGE);
+      setSyncStatus(error.message);
+    }
+  });
+  document.getElementById("restore-backup").addEventListener("click", restoreCloudCopy);
+  document.getElementById("refresh-feedback").addEventListener("click", loadFeedback);
+  document.getElementById("feedback-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const status = document.getElementById("feedback-submit-status");
+    status.textContent = "Sending…";
+    try {
+      await cloudRequest("/api/feedback", {
+        method: "POST",
+        body: JSON.stringify({
+          category: document.getElementById("feedback-category").value,
+          priority: document.getElementById("feedback-priority").value,
+          message: document.getElementById("feedback-message").value.trim(),
+          permission: document.getElementById("feedback-permission").value
+        })
+      });
+      event.target.reset();
+      status.textContent = "Submitted. It will normally be reviewed overnight.";
+      await loadFeedback();
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  });
   document.getElementById("use-adapted-workout").addEventListener("click", () => {
     if (!adaptedWorkout) return;
     resetWorkoutForm(adaptedWorkout.exercises, adaptedWorkout.name);

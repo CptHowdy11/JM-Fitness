@@ -4,7 +4,7 @@ Last updated: 2026-07-25
 
 ## State
 
-The static app includes a dashboard, daily weight tracking, plan-driven and free-form workout logging, food and macro logging, local persistence, responsive styling, theme selection, speech input, and a personalized plan accessible from every device that opens the published site.
+The app includes a dashboard, daily weight tracking, plan-driven and free-form workout logging, food and macro logging, local persistence, protected cloud snapshots, explicit restore, in-app feedback, responsive styling, theme selection, speech input, and a personalized plan.
 
 ## Architecture
 
@@ -13,6 +13,8 @@ The static app includes a dashboard, daily weight tracking, plan-driven and free
 - Browser `localStorage` persistence using schema key `jm-fitness-state-v1`
 - Hash-free single-page navigation controlled in `app.js`
 - Live Cloudflare Worker AI adapter at `jm-fitness-ai.jm-fitness-cpthowdy11.workers.dev`; Gemini-first with Workers AI fallback and no client-side credential
+- Protected D1 snapshot and feedback storage using a per-device sync code
+- Nightly Codex automation backs up D1 to private Google Drive and reviews queued feedback
 
 ## Verification
 
@@ -30,7 +32,8 @@ The static app includes a dashboard, daily weight tracking, plan-driven and free
 
 ## Known limitations
 
-- Data is tied to one browser profile.
+- A new browser must be connected once with the private sync code before it can back up, restore, or submit feedback.
+- Cloud sync is last-write-wins; simultaneous edits on two devices are not merged.
 - Weight displays in pounds only.
 - Workouts can be created and deleted but not edited.
 - Personalized plan content syncs through the deployed source, but workout records do not sync between devices.

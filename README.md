@@ -27,6 +27,9 @@ Then visit `http://localhost:8000`.
 - AI nutrition estimates that prefill calories and macros for review
 - AI-generated motivational messages
 - A rotating, source-linked historical athletic feat
+- Protected cross-device cloud snapshots with explicit restore
+- In-app feedback queue with overnight review status
+- Nightly compact JSON backups to a private Google Drive folder
 - Persistent browser storage
 - Light and dark themes
 - Responsive mobile and desktop layout
@@ -45,9 +48,9 @@ Then visit `http://localhost:8000`.
 
 ## Data and privacy
 
-Workout information is saved only in the current browser under the `jm-fitness-state-v1` local-storage key. Clearing browser data removes it. There is not yet an account, server, backup, or synchronization layer.
+Workout information is saved immediately in the current browser under `jm-fitness-state-v1`. After a device is connected with the private sync code, each change is also copied to Cloudflare D1. The Feedback & Backup screen can explicitly restore that cloud copy.
 
-The personalized plan is part of the published app itself, so it is visible from every device that opens the site. Workout and food records remain device-specific until cloud synchronization is added.
+Each night, a Codex automation writes the latest D1 snapshot to the private `JM Fitness Backups` Google Drive folder. The same run reviews submitted app feedback; safe authorized changes may appear the next morning, while sensitive or unclear requests are marked as needing approval.
 
 ## AI integration
 

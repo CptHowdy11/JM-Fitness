@@ -7,6 +7,13 @@
   "ai": {
     "binding": "AI"
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "jm-fitness-data",
+      "database_id": "cb2c742e-a665-4cae-acef-28a92a5bbb81"
+    }
+  ],
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1

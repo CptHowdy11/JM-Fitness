@@ -62,3 +62,12 @@ Status: Accepted
 Rotate verified historical athletic feats from Olympic reference sources on the dashboard. Send a bounded recent history of weights, food, and detailed workouts to the AI adapter when requesting an adaptation.
 
 Why: curated sources prevent invented quotations and inaccurate attribution. Recent logged performance gives the model evidence for an appropriately challenging recommendation while bounding request size and exposure.
+
+## ADR-008 — Local-first sync, D1 queue, and Drive recovery
+
+Date: 2026-07-25
+Status: Accepted
+
+Keep the browser as the immediate source of truth, copy complete bounded snapshots to a protected single-user D1 row after changes, and store feedback in a separate D1 table. A nightly Codex automation writes a compact dated JSON copy to private Google Drive and processes authorized feedback.
+
+Why: local logging remains fast and works offline, while D1 makes closed-browser nightly work and cross-device recovery possible. The private sync code prevents unauthenticated public writes. Explicit restore avoids silently replacing another device's local records.

@@ -11,7 +11,7 @@ function responseHeaders(origin) {
     ...JSON_HEADERS,
     ...(origin === APP_ORIGIN ? {
       "Access-Control-Allow-Origin": APP_ORIGIN,
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type, X-JM-Sync-Key",
       "Access-Control-Allow-Methods": "POST, OPTIONS",
       "Vary": "Origin"
     } : {})
@@ -159,6 +159,78 @@ function validateFood(data) {
   };
 }
 
+function isAuthorized(request, env) {
+  const supplied = request.headers.get("X-JM-Sync-Key") || "";
+  return Boolean(env.SYNC_KEY && supplied && supplied === env.SYNC_KEY);
+}
+
+function validSnapshot(snapshot) {
+  const value = snapshot?.state;
+  return snapshot?.schemaVersion === 1
+    && value
+    && Array.isArray(value.workouts)
+    && Array.isArray(value.foods)
+    && Array.isArray(value.weights);
+}
+
+async function handleDataRequest(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  if (!isAuthorized(request, env)) return json({ error: "The sync code is not valid." }, 401, origin);
+  if (!env.DB) return json({ error: "Cloud storage is not configured." }, 503, origin);
+
+  if (request.method === "GET") {
+    const row = await env.DB.prepare("SELECT data_json, updated_at FROM snapshots WHERE user_id = ?")
+      .bind("primary").first();
+    return json({
+      snapshot: row ? JSON.parse(row.data_json) : null,
+      updatedAt: row?.updated_at || null
+    }, 200, origin);
+  }
+  if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
+  if (Number(request.headers.get("Content-Length") || 0) > 300_000) {
+    return json({ error: "The backup is too large." }, 413, origin);
+  }
+  const input = await request.json();
+  if (!validSnapshot(input?.snapshot)) return json({ error: "The backup format is invalid." }, 400, origin);
+  const serialized = JSON.stringify(input.snapshot);
+  if (serialized.length > 250_000) return json({ error: "The backup is too large." }, 413, origin);
+  const updatedAt = new Date().toISOString();
+  await env.DB.prepare(
+    "INSERT INTO snapshots (user_id, data_json, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET data_json = excluded.data_json, updated_at = excluded.updated_at"
+  ).bind("primary", serialized, updatedAt).run();
+  return json({ saved: true, updatedAt }, 200, origin);
+}
+
+async function handleFeedbackRequest(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  if (!isAuthorized(request, env)) return json({ error: "The sync code is not valid." }, 401, origin);
+  if (!env.DB) return json({ error: "Cloud storage is not configured." }, 503, origin);
+
+  if (request.method === "GET") {
+    const [feedbackResult, backupRow] = await Promise.all([
+      env.DB.prepare("SELECT id, created_at, category, priority, message, permission, status, agent_response, commit_sha, updated_at FROM feedback ORDER BY created_at DESC LIMIT 50").all(),
+      env.DB.prepare("SELECT value FROM system_status WHERE key = ?").bind("last_drive_backup").first()
+    ]);
+    return json({ feedback: feedbackResult.results || [], lastBackup: backupRow?.value || null }, 200, origin);
+  }
+  if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
+  const input = await request.json();
+  const message = String(input?.message || "").trim();
+  const categories = ["improvement", "bug", "workout", "food", "appearance", "other"];
+  const priorities = ["low", "normal", "high"];
+  const permissions = ["prepare", "review"];
+  if (!message || message.length > 1200) return json({ error: "Enter a comment of 1–1,200 characters." }, 400, origin);
+  const category = categories.includes(input.category) ? input.category : "other";
+  const priority = priorities.includes(input.priority) ? input.priority : "normal";
+  const permission = permissions.includes(input.permission) ? input.permission : "review";
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  await env.DB.prepare(
+    "INSERT INTO feedback (id, created_at, category, priority, message, permission, status, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'submitted', ?)"
+  ).bind(id, now, category, priority, message, permission, now).run();
+  return json({ submitted: true, id, status: "submitted" }, 201, origin);
+}
+
 async function handleAIRequest(request, env) {
   const origin = request.headers.get("Origin") || "";
   if (request.method === "OPTIONS") {
@@ -208,15 +280,27 @@ async function handleAIRequest(request, env) {
 
 export default {
   async fetch(request, env) {
-    if (new URL(request.url).pathname !== "/api/ai-plan") return json({ error: "Not found." }, 404);
+    const path = new URL(request.url).pathname;
+    const origin = request.headers.get("Origin") || "";
+    if (request.method === "OPTIONS") {
+      if (origin !== APP_ORIGIN) return json({ error: "Origin not allowed." }, 403);
+      return new Response(null, { status: 204, headers: responseHeaders(origin) });
+    }
     try {
-      return await handleAIRequest(request, env);
+      if (path === "/api/ai-plan") return await handleAIRequest(request, env);
+      if (path === "/api/data") return await handleDataRequest(request, env);
+      if (path === "/api/feedback") return await handleFeedbackRequest(request, env);
+      return json({ error: "Not found." }, 404);
     } catch (error) {
       console.error(JSON.stringify({
-        event: "ai_request_failed",
+        event: "request_failed",
+        path,
         message: error instanceof Error ? error.message : "Unknown error"
       }));
-      return json({ error: "The AI service could not complete this request." }, 502, request.headers.get("Origin") || "");
+      const message = path === "/api/ai-plan"
+        ? "The AI service could not complete this request."
+        : "The cloud service could not complete this request.";
+      return json({ error: message }, 502, request.headers.get("Origin") || "");
     }
   }
 };

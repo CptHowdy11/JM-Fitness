@@ -34,9 +34,12 @@
           <button class="nav-item" data-view-link="food">
             <span aria-hidden="true">◇</span> Food log
           </button>
+          <button class="nav-item" data-view-link="feedback">
+            <span aria-hidden="true">✎</span> Feedback & backup
+          </button>
         </nav>
         <div class="sidebar-footer">
-          <p>Your data stays in this browser.</p>
+          <p>Your data stays local and is backed up when this device is connected.</p>
           <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch color theme">
             <span aria-hidden="true">◐</span><span id="theme-label">Dark mode</span>
           </button>
@@ -343,6 +346,76 @@
             <div id="food-entries"></div>
           </section>
         </section>
+
+        <section class="view" id="feedback-view" aria-labelledby="feedback-title">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">Feedback & recovery</p>
+              <h1 id="feedback-title">Help improve the app</h1>
+              <p class="subtitle">Send comments here. Codex reviews them during the nightly maintenance run.</p>
+            </div>
+          </div>
+
+          <article class="panel overnight-callout">
+            <p class="eyebrow">What happens overnight</p>
+            <h2>Your logs are backed up and comments are reviewed</h2>
+            <p>New requests are normally reviewed overnight. Safe changes may appear the next morning after testing. Larger, health-related, destructive, or unclear changes wait for your approval.</p>
+            <p id="backup-status">Connect this device to enable automatic backup.</p>
+          </article>
+
+          <div class="feedback-grid">
+            <form class="panel connection-panel" id="connection-form">
+              <p class="eyebrow">Connect this device</p>
+              <h2>Private sync code</h2>
+              <p>Enter the project’s sync code once on each device. It is kept only in that browser and protects your cloud copy.</p>
+              <label>Sync code<input id="sync-key" type="password" autocomplete="off" required placeholder="JM-••••-••••-••••" /></label>
+              <div class="form-actions">
+                <button class="button button-primary" type="submit">Connect & back up</button>
+                <button class="button button-secondary" id="restore-backup" type="button">Restore cloud copy</button>
+              </div>
+              <p class="connection-status" id="sync-status">Not connected on this device.</p>
+            </form>
+
+            <form class="panel feedback-form" id="feedback-form">
+              <p class="eyebrow">New comment</p>
+              <h2>What should change?</h2>
+              <label>Category
+                <select id="feedback-category">
+                  <option value="improvement">Improvement</option>
+                  <option value="bug">Something is broken</option>
+                  <option value="workout">Workout or plan</option>
+                  <option value="food">Food logging</option>
+                  <option value="appearance">Appearance</option>
+                  <option value="other">Other</option>
+                </select>
+              </label>
+              <label>Priority
+                <select id="feedback-priority">
+                  <option value="normal">Normal</option>
+                  <option value="low">Low</option>
+                  <option value="high">High</option>
+                </select>
+              </label>
+              <label>Your comment<textarea id="feedback-message" maxlength="1200" rows="5" required placeholder="Describe what you want changed and how it should work."></textarea></label>
+              <label>Permission
+                <select id="feedback-permission">
+                  <option value="prepare">Let Codex prepare safe changes overnight</option>
+                  <option value="review">Save for review only</option>
+                </select>
+              </label>
+              <button class="button button-primary" type="submit">Send comment</button>
+              <p class="connection-status" id="feedback-submit-status">Connect this device before sending feedback.</p>
+            </form>
+          </div>
+
+          <section class="recent-section" aria-labelledby="feedback-history-title">
+            <div class="section-heading">
+              <div><p class="eyebrow">Request status</p><h2 id="feedback-history-title">Your comments</h2></div>
+              <button class="text-button" id="refresh-feedback" type="button">Refresh</button>
+            </div>
+            <div class="feedback-list" id="feedback-list"><div class="empty-state"><p>Connect this device to see submitted comments.</p></div></div>
+          </section>
+        </section>
       </main>
 
       <nav class="mobile-nav" aria-label="Mobile navigation">
@@ -351,6 +424,7 @@
         <button data-view-link="history"><span aria-hidden="true">◷</span>History</button>
         <button data-view-link="plan"><span aria-hidden="true">◎</span>Plan</button>
         <button data-view-link="food"><span aria-hidden="true">◇</span>Food</button>
+        <button data-view-link="feedback"><span aria-hidden="true">✎</span>Feedback</button>
       </nav>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
