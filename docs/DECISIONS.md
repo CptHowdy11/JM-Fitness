@@ -53,3 +53,12 @@ Status: Accepted
 Route workout adaptation, food estimation, and motivational generation through one Cloudflare Worker. Try Gemini when its secret is valid, then fall back to the Cloudflare Workers AI binding.
 
 Why: the app remains useful when one provider or credential fails, credentials stay out of the public site, and structured responses can safely preload editable workout and food forms. Generated nutrition is labeled as approximate; motivational text is original rather than falsely attributed to a real person.
+
+## ADR-007 — Sourced historical inspiration and bounded journey context
+
+Date: 2026-07-25
+Status: Accepted
+
+Rotate verified historical athletic feats from Olympic reference sources on the dashboard. Send a bounded recent history of weights, food, and detailed workouts to the AI adapter when requesting an adaptation.
+
+Why: curated sources prevent invented quotations and inaccurate attribution. Recent logged performance gives the model evidence for an appropriately challenging recommendation while bounding request size and exposure.

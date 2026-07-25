@@ -56,3 +56,11 @@ Append entries; do not rewrite history.
 - Added editable AI calorie and macro prefilling to the food logger.
 - Added on-demand motivational generation without inventing quote attribution.
 - Restricted cross-origin access, validated inputs and outputs, limited request sizes, and kept all credentials server-side.
+
+## 2026-07-25 — Journey-aware adaptations and historical inspiration
+
+- Added a daily rotation of four source-linked athletic feats from 1936–1976.
+- Expanded AI context to include recent weigh-ins, detailed workout performance, food entries, today's nutrition totals, and the established walking and push-up baseline.
+- Directed adaptations to avoid both beginner-level undertraining and abrupt increases beyond demonstrated capacity.
+- Verified the corrected local Gemini key directly against Google with an HTTP 200 response.
+- Disabled Gemini 2.5 Flash thinking for these compact structured tasks so reasoning tokens do not truncate the required JSON response.

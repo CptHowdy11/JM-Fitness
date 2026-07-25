@@ -19,6 +19,28 @@ const EXERCISE_SUGGESTIONS = [
   ...PLAN_EXERCISES.map((item) => item.name),
   "Back squat", "Bench press", "Deadlift", "Pull-up", "Barbell row", "Lunge", "Leg press", "Lat pulldown", "Bicep curl"
 ];
+const HISTORICAL_INSPIRATION = [
+  {
+    text: "Roger Bannister ran the first sub-four-minute mile in 1954, finishing in 3:59.4.",
+    source: "Olympic World Library",
+    url: "https://library.olympics.com/digitalCollection/DigitalCollectionAttachmentDownloadHandler.ashx?documentId=1854853&parentDocumentId=1854851&skipCopyright=true&skipWatermark=true"
+  },
+  {
+    text: "Bob Beamon jumped 8.90 metres at the 1968 Olympics, surpassing the previous world record by 55 centimetres.",
+    source: "Olympic Studies Centre",
+    url: "https://oscnewsletter.olympics.com/article/11/did-you-know_lang%3Den.html"
+  },
+  {
+    text: "At age 14, Nadia Comaneci earned the first perfect 10 in Olympic gymnastics competition at Montreal in 1976.",
+    source: "Olympic World Library",
+    url: "https://library.olympics.com/digitalCollection/DigitalCollectionAttachmentDownloadHandler.ashx?documentId=158773&parentDocumentId=71295&skipCopyright=true&skipWatermark=true"
+  },
+  {
+    text: "Jesse Owens won four gold medals at the 1936 Berlin Olympic Games.",
+    source: "Olympic Values Education Programme",
+    url: "https://gstatic.olympics.com/s3/mc2026/documents/Education%20Programme/OVEP/English%20Toolkit/OVEP-Activity-Sheets-2023%20-%20ENGLISH%20%281%29.pdf"
+  }
+];
 
 const defaultState = { workouts: [], foods: [], weights: [], preferences: { theme: "light" } };
 let state = loadState();
@@ -86,6 +108,34 @@ function foodTotals(foods = todaysFoods()) {
 
 function sortedWeights() {
   return [...state.weights].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function recentJourneyContext() {
+  return {
+    profile: {
+      age: 74,
+      height: "6 feet 1 inch",
+      startingWeight: STARTING_WEIGHT,
+      goalWeight: GOAL_WEIGHT,
+      dailyWalkingMiles: 4,
+      pushupCapacity: 40
+    },
+    recentWeights: sortedWeights().slice(-14).map(({ date, weight }) => ({ date, weight })),
+    recentWorkouts: [...state.workouts]
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, 12)
+      .map(({ date, name, exercises }) => ({
+        date,
+        name,
+        exercises: exercises.slice(0, 12).map(({ name: exercise, sets, reps, weight }) => ({ exercise, sets, reps, weight }))
+      })),
+    recentFoods: [...state.foods]
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, 30)
+      .map(({ date, description, calories, protein, carbs, fat }) => ({ date, description, calories, protein, carbs, fat })),
+    workoutsThisWeek: thisWeeksWorkouts().length,
+    todayNutrition: foodTotals()
+  };
 }
 
 function workoutStats(workout) {
@@ -276,6 +326,11 @@ function renderDashboard() {
     "You do not need a perfect day—just a useful one."
   ];
   document.getElementById("motivation-message").textContent = messages[(weekly.length + new Date().getDay()) % messages.length];
+  const historical = HISTORICAL_INSPIRATION[Math.floor(Date.now() / 86_400_000) % HISTORICAL_INSPIRATION.length];
+  document.getElementById("history-inspiration").textContent = historical.text;
+  const historicalSource = document.getElementById("history-source");
+  historicalSource.textContent = `Historical feat · ${historical.source}`;
+  historicalSource.href = historical.url;
 
   const start = startOfWeek();
   const completedDates = new Set(weekly.map((workout) => workout.date));
@@ -375,10 +430,7 @@ async function requestPlanAdaptation() {
     const data = await callAI({
       action: "adapt_plan",
       request,
-      context: {
-        foods: todaysFoods().map(({ description, calories, protein, carbs, fat }) => ({ description, calories, protein, carbs, fat })),
-        workoutsThisWeek: thisWeeksWorkouts().length
-      }
+      context: recentJourneyContext()
     });
     adaptedWorkout = { name: data.workoutName, exercises: data.workout };
     result.innerHTML = `
@@ -404,7 +456,7 @@ async function estimateFood() {
   }
   note.textContent = "Estimating calories and macros…";
   try {
-    const data = await callAI({ action: "estimate_food", description });
+    const data = await callAI({ action: "estimate_food", description, context: recentJourneyContext() });
     document.getElementById("food-calories").value = data.calories;
     document.getElementById("food-protein").value = data.protein;
     document.getElementById("food-carbs").value = data.carbs;
@@ -420,10 +472,9 @@ async function requestMotivation() {
   const original = message.textContent;
   message.textContent = "Finding the right words for today…";
   try {
-    const latest = sortedWeights().at(-1);
     const data = await callAI({
       action: "motivate",
-      context: { workoutsThisWeek: thisWeeksWorkouts().length, latestWeight: latest?.weight || null }
+      context: recentJourneyContext()
     });
     message.textContent = data.message || original;
   } catch {

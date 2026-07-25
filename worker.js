@@ -39,7 +39,12 @@ async function runGemini(env, prompt) {
       },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.3, maxOutputTokens: 700, responseMimeType: "application/json" }
+        generationConfig: {
+          temperature: 0.3,
+          maxOutputTokens: 1200,
+          responseMimeType: "application/json",
+          thinkingConfig: { thinkingBudget: 0 }
+        }
       })
     }
   );
@@ -89,11 +94,13 @@ function profilePrompt() {
 }
 
 function adaptationPrompt(circumstances, context) {
-  const recentFood = Array.isArray(context?.foods) ? context.foods.slice(-10) : [];
   return [
     profilePrompt(),
     `Today's circumstances: ${circumstances}`,
-    `Today's logged food, if any: ${JSON.stringify(recentFood)}`,
+    `Recorded journey context: ${JSON.stringify(context || {})}`,
+    "Use recorded weights, completed exercises, sets, repetitions, resistance, food totals, and workout frequency to judge current capacity and progress.",
+    "Do not prescribe a beginner session when the logs demonstrate greater capacity, and do not make a large difficulty jump beyond recent training.",
+    "Progress or reduce volume conservatively. Account for the normal four-mile walk so it is not counted as a new training challenge.",
     "Create a practical one-day alternative based on time, location, equipment, and recovery.",
     "Return JSON with this exact shape:",
     '{"summary":"short explanation","workoutName":"name","workout":[{"name":"exercise","sets":2,"reps":10,"weight":0}],"nutrition":"food strategy","safety":"one safety note"}',
@@ -101,10 +108,11 @@ function adaptationPrompt(circumstances, context) {
   ].join("\n");
 }
 
-function foodPrompt(description) {
+function foodPrompt(description, context) {
   return [
     profilePrompt(),
     `Estimate the nutrition for this food entry: ${description}`,
+    `Today's existing food totals and recent journey context: ${JSON.stringify(context || {})}`,
     "Use a typical portion implied by the description. If no portion is given, state the assumed portion in note.",
     "Return JSON with this exact shape:",
     '{"calories":0,"protein":0,"carbs":0,"fat":0,"confidence":"low|medium|high","note":"brief portion assumption"}',
@@ -162,7 +170,7 @@ async function handleAIRequest(request, env) {
   if (!request.headers.get("Content-Type")?.toLowerCase().includes("application/json")) {
     return json({ error: "Expected JSON." }, 415, origin);
   }
-  if (Number(request.headers.get("Content-Length") || 0) > 12_000) {
+  if (Number(request.headers.get("Content-Length") || 0) > 32_000) {
     return json({ error: "Request is too large." }, 413, origin);
   }
 
@@ -188,7 +196,7 @@ async function handleAIRequest(request, env) {
     if (!description || description.length > 160) {
       return json({ error: "Describe the food in 1-160 characters." }, 400, origin);
     }
-    generated = await generateJson(env, foodPrompt(description));
+    generated = await generateJson(env, foodPrompt(description, input.context));
     return json({ ...validateFood(generated.data), provider: generated.provider }, 200, origin);
   }
   if (action === "motivate") {

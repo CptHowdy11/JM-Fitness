@@ -26,6 +26,7 @@ Then visit `http://localhost:8000`.
 - AI workout adaptation based on location, time, equipment, and circumstances
 - AI nutrition estimates that prefill calories and macros for review
 - AI-generated motivational messages
+- A rotating, source-linked historical athletic feat
 - Persistent browser storage
 - Light and dark themes
 - Responsive mobile and desktop layout
@@ -51,3 +52,5 @@ The personalized plan is part of the published app itself, so it is visible from
 ## AI integration
 
 The browser sends AI requests to the `jm-fitness-ai` Cloudflare Worker. The Worker tries Gemini when a valid encrypted secret is available and automatically falls back to Cloudflare Workers AI. No credential is placed in browser source. Food values are estimates and should be checked against labels when precision matters. See `api/README.md`.
+
+Workout adaptations include recent weigh-ins, detailed exercise logs, food history, today's nutrition, and the established walking and strength baseline. Only a bounded recent history is sent, keeping requests useful without sending the entire local archive.
